@@ -1,0 +1,15 @@
+# Copie este arquivo para application.properties e preencha os valores
+
+spring.application.name=iot-ingestion
+server.port=8080
+
+# Configurações MQTT
+mqtt.broker.url=tcp://localhost:1883
+mqtt.client.id=java-ingestor-v1
+mqtt.topic=maquinas/+/telemetria
+
+# Configurações InfluxDB v2
+influx.url=http://localhost:8086
+influx.token=SEU_TOKEN_AQUI
+influx.org=SUA_ORG_AQUI
+influx.bucket=telemetria
