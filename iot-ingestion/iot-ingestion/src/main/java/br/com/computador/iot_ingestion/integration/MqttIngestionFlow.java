@@ -38,6 +38,9 @@ public class MqttIngestionFlow {
     @Value("${mqtt.client.id}")
     private String clientId;
 
+    @Value("${mqtt.auto-startup:true}")
+    private boolean autoStartup;
+
     // 1. Canal de entrada
     @Bean
     public MessageChannel mqttInputChannel() {
@@ -52,6 +55,7 @@ public class MqttIngestionFlow {
         adapter.setCompletionTimeout(5000);
         adapter.setConverter(new DefaultPahoMessageConverter());
         adapter.setQos(1);
+        adapter.setAutoStartup(autoStartup);
         adapter.setOutputChannel(mqttInputChannel());
         return adapter;
     }
