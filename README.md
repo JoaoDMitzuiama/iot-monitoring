@@ -1,14 +1,20 @@
 # IoT Monitoring System
 
-Sistema de monitoramento de máquinas em tempo real com coleta de métricas (CPU, RAM, GPU, Rede) e visualização via dashboard.
+Projeto de monitoramento de máquinas em tempo real. A ideia é executar um agente
+leve em cada computador, enviar as métricas por MQTT e visualizar o estado das
+máquinas em um dashboard web.
 
-## 🏗️ Arquitetura
+O projeto foi criado para praticar uma arquitetura distribuída parecida com as
+utilizadas em cenários de IoT e monitoramento industrial. Ele separa a coleta, o
+processamento e a visualização dos dados em componentes independentes.
 
-```
+## Arquitetura
+
+```text
 ┌─────────────────┐     MQTT      ┌─────────────────┐     Query      ┌─────────────────┐
-│   iot-agent     │ ───────────►  │  iot-ingestion  │ ───────────────│   InfluxDB      │
-│   (Go)          │               │  (Spring Boot)  │                │                 │
-└─────────────────┘               └─────────────────┘                └─────────────────┘
+│   iot-agent     │ ───────────►  │  iot-ingestion  │ ─────────────►│   InfluxDB      │
+│   (Go)          │               │  (Spring Boot)  │               │                 │
+└─────────────────┘               └─────────────────┘               └─────────────────┘
                                           │
                                           │ REST API
                                           ▼
@@ -18,76 +24,90 @@ Sistema de monitoramento de máquinas em tempo real com coleta de métricas (CPU
                                   └─────────────────┘
 ```
 
-## 📦 Componentes
+## Componentes
 
-### iot-agent (Go)
-Agente que roda nas máquinas a serem monitoradas. Coleta métricas a cada 5 segundos:
-- CPU, Memória, Disco
-- Rede (bytes enviados/recebidos, IP)
-- GPU NVIDIA (uso, temperatura)
-- Top 5 processos por memória
+### `iot-agent`
 
-### iot-ingestion (Spring Boot)
-Backend que:
-- Recebe dados via MQTT
-- Persiste no InfluxDB
-- Expõe API REST para o dashboard
+Agente escrito em Go que coleta métricas da máquina a cada 5 segundos:
 
-### iot-dashboard (React + Vite)
-Frontend com:
-- Gráficos em tempo real (Chart.js)
-- Cards de métricas
-- Design dark mode moderno
+- uso de CPU, memória e disco;
+- tráfego de rede e endereço IP;
+- uso e temperatura de GPU NVIDIA, quando disponível;
+- cinco processos com maior consumo de memória.
 
-## 🚀 Como Executar
+Os dados são publicados em um broker MQTT.
+
+### `iot-ingestion`
+
+Backend em Spring Boot responsável por:
+
+- consumir as mensagens recebidas via MQTT;
+- persistir as métricas no InfluxDB;
+- disponibilizar uma API REST para consulta dos dados.
+
+### `iot-dashboard`
+
+Interface em React para acompanhar as métricas. O dashboard exibe cards e
+gráficos atualizados periodicamente para facilitar a leitura do estado de cada
+máquina.
+
+## Tecnologias
+
+- Go
+- Java e Spring Boot
+- MQTT e Eclipse Mosquitto
+- InfluxDB
+- React, Vite e Chart.js
+- Docker
+
+## Como executar
 
 ### Pré-requisitos
-- Docker (para Mosquitto e InfluxDB)
-- Go 1.21+
-- Java 17+
-- Node.js 18+
 
-### 1. Infraestrutura (Docker)
+- Docker
+- Go 1.21 ou superior
+- Java 17 ou superior
+- Node.js 18 ou superior
+
+### 1. Infraestrutura
+
+Inicie o broker MQTT e o InfluxDB:
+
 ```bash
-# Mosquitto MQTT Broker
 docker run -d --name mosquitto -p 1883:1883 eclipse-mosquitto
-
-# InfluxDB
 docker run -d --name influxdb -p 8086:8086 influxdb:2.0
 ```
 
-### 2. Backend (Spring Boot)
+### 2. Backend
+
 ```bash
 cd iot-ingestion/iot-ingestion
-
-# Copie e configure o arquivo de properties
 cp src/main/resources/application.properties.example src/main/resources/application.properties
-# Edite application.properties com seu token do InfluxDB
-
-# Execute
 ./mvnw spring-boot:run
 ```
 
-### 3. Agente (Go)
+Antes de iniciar o backend, configure o acesso ao InfluxDB no arquivo
+`application.properties`.
+
+### 3. Agente
+
 ```bash
 cd iot-agent
 go run main.go
 ```
 
-### 4. Dashboard (React)
+### 4. Dashboard
+
 ```bash
 cd iot-dashboard
 npm install
 npm run dev
-# Acesse http://localhost:3000
 ```
 
-## 🔒 Segurança
+O dashboard ficará disponível em `http://localhost:3000`.
 
-- **Nunca commite** o arquivo `application.properties` com tokens reais
-- Use o arquivo `.example` como template
-- Para produção, use variáveis de ambiente
+## Cuidados com credenciais
 
-## 📄 Licença
-
-MIT
+O arquivo `application.properties` não deve ser versionado quando contiver
+tokens reais. Use o arquivo `.example` como ponto de partida e mantenha
+credenciais fora do repositório.
